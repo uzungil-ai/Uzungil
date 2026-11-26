@@ -30,6 +30,7 @@
                         <div class="col-12">
                             <label asp-for="Description" class="form-label">Açıklama</label>
                             <textarea asp-for="Description" class="form-control" rows="4" placeholder="Destinasyonu kısa ve anlaşılır şekilde açıklayın"></textarea>
+                            <div class="form-text">Ek metinler için ayraç kullanın: <code>[[PAGE2]]</code>, <code>[[PAGE3]]</code>, <code>[[PAGE4]]</code>. Varsa 3 adede kadar "Daha Fazla" alanı gösterilir, yoksa gösterilmez.</div>
                             <span asp-validation-for="Description" class="text-danger"></span>
                         </div>
 

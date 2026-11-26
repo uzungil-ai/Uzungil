@@ -83,6 +83,12 @@ namespace Roma.Services
             var normalizedInput = Normalize(input);
             var inputTokens = Tokenize(normalizedInput);
 
+            var quickPlanReply = BuildQuickPlanReply(normalizedInput);
+            if (!string.IsNullOrWhiteSpace(quickPlanReply))
+            {
+                return FinalizeReply(quickPlanReply, sessionId);
+            }
+
             // OpenAI Soru-Cevap ve Chat alanı aynı session geçmişini kullansın.
             if (!string.IsNullOrWhiteSpace(sessionId))
             {
@@ -192,7 +198,7 @@ namespace Roma.Services
                         Score = score
                     };
                 })
-                .Where(x => x.Score > 0)
+                .Where(x => x.Score >= 2)
                 .OrderByDescending(x => x.Score)
                 .ThenByDescending(x => x.CreatedAt)
                 .Select(x => x.Reply)
@@ -236,7 +242,7 @@ namespace Roma.Services
                         role = "system",
                         content = new object[]
                         {
-                            new { type = "input_text", text = "Sen seyahat asistanısın. Türkçe, kısa, net ve uygulanabilir cevap ver." }
+                            new { type = "input_text", text = "Sen bir seyahat asistanısın. Cevapların Türkçe, tutarlı, kısa ve uygulanabilir olsun. Mümkünse 3-6 maddelik net plan ver. Belirsiz sorularda önce şehir ve gün sayısını sor." }
                         }
                     },
                     new
@@ -807,7 +813,24 @@ namespace Roma.Services
         private static string FinalizeReply(string reply, string? sessionId)
         {
             var withPreferencePrompt = ApplyPreferencePrompt(reply);
-            return AddTimeGreetingIfFirstMessage(withPreferencePrompt, sessionId);
+            var normalized = NormalizeReplyText(withPreferencePrompt);
+            return AddTimeGreetingIfFirstMessage(normalized, sessionId);
+        }
+
+        private static string NormalizeReplyText(string reply)
+        {
+            if (string.IsNullOrWhiteSpace(reply))
+            {
+                return string.Empty;
+            }
+
+            var lines = reply
+                .Split('\n', StringSplitOptions.TrimEntries)
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .ToList();
+
+            var compact = string.Join("\n", lines);
+            return compact.Length > 1200 ? compact[..1200] + "..." : compact;
         }
 
         private static string AddTimeGreetingIfFirstMessage(string reply, string? sessionId)
@@ -861,6 +884,49 @@ namespace Roma.Services
             }
 
             return $"Tercihine göre odak alanların: {string.Join(", ", selected)}. Buna uygun gezi planı hazırlayabilirim; şehir adı yazarsan direkt rota ve bütçe çıkarayım.";
+        }
+
+        private static string? BuildQuickPlanReply(string normalizedInput)
+        {
+            var asksPlan = ContainsAny(normalizedInput, "gezi planı", "gezi plani", "rota", "plan");
+            if (!asksPlan)
+            {
+                return null;
+            }
+
+            var oneDay = ContainsAny(normalizedInput, "1 günlük", "1 gunluk", "bir günlük", "bir gunluk", "1 gün", "1 gun", "bir gün", "bir gun");
+            var oneWeek = ContainsAny(normalizedInput, "1 haftalık", "1 haftalik", "bir haftalık", "bir haftalik", "1 hafta", "bir hafta");
+            var domestic = ContainsAny(normalizedInput, "yurt içi", "yurt ici", "yurtiçi", "yurtici");
+            var abroad = ContainsAny(normalizedInput, "yurt dışı", "yurt disi", "yurtdışı", "yurtdisi");
+
+            if (normalizedInput.Contains("ankara") && oneDay)
+            {
+                return "Ankara için 1 günlük plan: Sabah Anıtkabir ve Anadolu Medeniyetleri Müzesi, öğlen Hamamönü'nde yemek, öğleden sonra Ankara Kalesi ve çevresi, akşam Tunalı-Kuğulu Park hattında yürüyüş. Ulaşım için metro + kısa taksi geçişleri yeterlidir.";
+            }
+
+            if (normalizedInput.Contains("ankara") && oneWeek)
+            {
+                return "Ankara için 1 haftalık plan: 1.gün Anıtkabir-Ulus, 2.gün müzeler ve kale çevresi, 3.gün Hamamönü-Hacı Bayram, 4.gün Atakule-Çankaya, 5.gün Eymir/Seğmenler doğa rotası, 6.gün Beypazarı günübirlik, 7.gün alışveriş ve dinlenme. İstersen günlük bütçe kırılımını da çıkarayım.";
+            }
+
+            if (normalizedInput.Contains("roma") && oneDay)
+            {
+                return "Roma için 1 günlük plan: Sabah Kolezyum-Roma Forumu, öğlen Pantheon-Navona çevresi, öğleden sonra Trevi Çeşmesi-İspanyol Merdivenleri, akşam Trastevere'de yemek. Yoğun program için biletleri önceden saatli almanı öneririm.";
+            }
+
+            if (normalizedInput.Contains("roma") && oneWeek)
+            {
+                return "Roma için 1 haftalık plan: 1-2.gün tarihi merkez (Kolezyum, Forum, Pantheon), 3.gün Vatikan, 4.gün müzeler ve piazza rotası, 5.gün Trastevere ve yerel mahalleler, 6.gün Tivoli/Orvieto günübirlik, 7.gün serbest gezi ve alışveriş. İstersen her gün için saatli rota da hazırlayabilirim.";
+            }
+
+            if ((oneDay || oneWeek) && (domestic || abroad))
+            {
+                var scope = abroad ? "yurt dışı" : "yurt içi";
+                var period = oneWeek ? "1 haftalık" : "1 günlük";
+                return $"{period} {scope} planı hazırlayabilirim. Doğrudan rota verebilmem için şehir adı yazar mısın? Örn: 'Ankara için 1 günlük yurt içi plan' veya 'Roma için 1 haftalık yurt dışı plan'.";
+            }
+
+            return null;
         }
 
         private sealed record CityTemplate(

@@ -6,15 +6,16 @@
 <section class="chat-shell container py-3">
     <div class="chat-header d-flex justify-content-between align-items-center mb-3">
         <h2 class="mb-0">Seyahat Asistanı</h2>
-        <span class="badge text-bg-light border">AI Destekli</span>
+        <span class="badge text-bg-light border fs-5 fw-semibold px-3 py-2">AI Destekli</span>
     </div>
 
-    <p class="text-muted mb-3">Kısa sorularla başlayın. Örn: "Roma'da 3 günde ne gezilir?"</p>
+    <p class="text-muted mb-3">Kısa sorularla başlayın. Örn: "Roma'da 1 günde ne gezilir?" veya "Ankara'da 1 günde ne gezilir?"</p>
 
     <div class="d-flex flex-wrap gap-2 mb-3">
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-prompt="Roma'da 3 günde ne gezilir?">3 günlük rota</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-prompt="Roma için günlük ortalama bütçe ne kadar?">Günlük bütçe</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-prompt="Roma'da toplu taşıma nasıl kullanılır?">Ulaşım</button>
+        <button type="button" class="btn btn-primary btn-sm" data-prompt="Roma için 1 günlük yurt dışı gezi planı hazırlar mısın?">1 günlük yurt dışı</button>
+        <button type="button" class="btn btn-info text-dark btn-sm" data-prompt="Roma için 1 haftalık yurt dışı gezi planı hazırlar mısın?">1 haftalık yurt dışı</button>
+        <button type="button" class="btn btn-success btn-sm" data-prompt="Ankara için 1 haftalık yurt içi gezi planı hazırlar mısın?">1 haftalık yurt içi</button>
+        <button type="button" class="btn btn-warning text-dark btn-sm" data-prompt="Ankara için 1 günlük yurt içi gezi planı hazırlar mısın?">1 günlük yurt içi</button>
     </div>
 
     <div id="chatbox" class="chat-card destination-card border-0 shadow-sm">

@@ -4,17 +4,30 @@
 @{
     var destinationName = Model.Destination?.Name?.Trim();
     var destinationCountry = Model.Destination?.Country?.Trim();
-    var destinationDescription = Model.Destination?.Description?.Trim();
+    var destinationDescription = Model.Destination?.Description?.Trim() ?? string.Empty;
+
+    var normalizedDescription = destinationDescription
+        .Replace("[[PAGE2]]", "[[PAGE_BREAK]]", StringComparison.OrdinalIgnoreCase)
+        .Replace("[[PAGE3]]", "[[PAGE_BREAK]]", StringComparison.OrdinalIgnoreCase)
+        .Replace("[[PAGE4]]", "[[PAGE_BREAK]]", StringComparison.OrdinalIgnoreCase);
+
+    var descriptionPages = normalizedDescription
+        .Split("[[PAGE_BREAK]]", StringSplitOptions.TrimEntries)
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .ToList();
+
+    var descriptionPageOne = descriptionPages.Count > 0 ? descriptionPages[0] : string.Empty;
+    var expandablePages = descriptionPages.Skip(1).Take(3).ToList();
 
     ViewData["Title"] = string.IsNullOrWhiteSpace(destinationName)
         ? "Fotoğraf Detayı"
         : $"{destinationName} Fotoğraf ve Gezi Detayı";
 
-    var metaDescription = string.IsNullOrWhiteSpace(destinationDescription)
+    var metaDescription = string.IsNullOrWhiteSpace(descriptionPageOne)
         ? "Destinasyon fotoğrafları, gezi noktaları ve pratik seyahat bilgilerini inceleyin."
-        : destinationDescription.Length > 160
-            ? destinationDescription[..157] + "..."
-            : destinationDescription;
+        : descriptionPageOne.Length > 160
+            ? descriptionPageOne[..157] + "..."
+            : descriptionPageOne;
 
     ViewData["MetaDescription"] = metaDescription;
     ViewData["MetaKeywords"] = "destinasyon fotoğrafları, gezi detayı, seyahat önerileri, turistik yerler";
@@ -595,7 +608,37 @@
         <div class="card-body">
             <h4 class="mb-3 details-section-title">@Model.Destination.Name</h4>
             <div class="row">
-                <div class="col-12 details-plain-text">@Model.Destination.Description</div>
+                @if (!string.IsNullOrWhiteSpace(descriptionPageOne))
+                {
+                    <div class="col-12 mb-3">
+                        <h5 class="h6 mb-2 text-muted">Destinasyon Hakkında</h5>
+                        <div class="details-plain-text">@descriptionPageOne</div>
+                    </div>
+                }
+
+                @if (expandablePages.Any())
+                {
+                    @for (var i = 0; i < expandablePages.Count; i++)
+                    {
+                        var collapseId = $"destinationDescriptionMore-{Model.Destination.Id}-{i}";
+                        var pageTag = i switch
+                        {
+                            0 => "Tarihçe",
+                            1 => "Ulaşım ve Konaklama",
+                            2 => "Dikkat Edilecek Hususlar",
+                            _ => "Devam"
+                        };
+                        <div class="col-12 mb-2">
+                            <a class="d-inline-block mb-2 text-primary text-decoration-none fw-semibold" href="#@collapseId" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="@collapseId" aria-label="Detayı aç/kapat" title="Detayı aç/kapat">
+                                @pageTag
+                            </a>
+
+                            <div class="collapse" id="@collapseId">
+                                <div class="details-plain-text">@expandablePages[i]</div>
+                            </div>
+                        </div>
+                    }
+                }
             </div>
 
 @section Scripts {

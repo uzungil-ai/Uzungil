@@ -28,6 +28,7 @@
             <div class="form-group mb-3">
                 <label asp-for="Description" class="form-label"></label>
                 <textarea asp-for="Description" class="form-control"></textarea>
+                <small class="form-text text-muted">Ek metinler için ayraç kullanın: <code>[[PAGE2]]</code>, <code>[[PAGE3]]</code>, <code>[[PAGE4]]</code>. Varsa 3 adede kadar "Daha Fazla" alanı gösterilir, yoksa gösterilmez.</small>
                 <span asp-validation-for="Description" class="text-danger"></span>
             </div>
 

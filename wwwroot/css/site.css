@@ -1174,6 +1174,18 @@ form input[type="button"] {
   margin-top: 0.15rem;
 }
 
+.subscribe-modal-card .subscribe-manage-link {
+  color: #fde68a;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.subscribe-modal-card .subscribe-manage-link:hover,
+.subscribe-modal-card .subscribe-manage-link:focus {
+  color: #fef3c7;
+}
+
 .subscribe-modal-card .btn-close {
   filter: invert(1) grayscale(100%);
 }
