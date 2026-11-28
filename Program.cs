@@ -126,6 +126,7 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
 
 builder.Services.Configure<IdentityOptions>(options =>
 {
+    // İki adımlı doğrulama (Authenticator) akışı kapalı tutuluyor.
     options.Tokens.AuthenticatorTokenProvider = TokenOptions.DefaultAuthenticatorProvider;
 });
 builder.Services.ConfigureApplicationCookie(options =>
@@ -225,42 +226,6 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseAuthentication();
-
-// Yalnızca web sunucusunda (development dışı) 2FA etkin olmayan kullanıcıları
-// Authenticator kurulumuna yönlendir.
-if (!app.Environment.IsDevelopment())
-{
-    app.Use(async (context, next) =>
-    {
-        if (context.User?.Identity?.IsAuthenticated == true)
-        {
-            var path = context.Request.Path;
-            var is2FaSetupPath = path.StartsWithSegments("/Account/EnableAuthenticator", StringComparison.OrdinalIgnoreCase);
-            var isAccountUtilityPath = path.StartsWithSegments("/Account/Logout", StringComparison.OrdinalIgnoreCase)
-                                       || path.StartsWithSegments("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase);
-
-            if (!is2FaSetupPath && !isAccountUtilityPath)
-            {
-                var userManager = context.RequestServices.GetRequiredService<UserManager<User>>();
-                var currentUser = await userManager.GetUserAsync(context.User);
-
-                if (currentUser != null)
-                {
-                    var twoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(currentUser);
-                    if (!twoFactorEnabled)
-                    {
-                        var returnUrl = $"{context.Request.Path}{context.Request.QueryString}";
-                        var redirectUrl = $"/Account/EnableAuthenticator?returnUrl={Uri.EscapeDataString(returnUrl)}";
-                        context.Response.Redirect(redirectUrl);
-                        return;
-                    }
-                }
-            }
-        }
-
-        await next();
-    });
-}
 
 app.UseAuthorization();
 

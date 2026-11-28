@@ -123,6 +123,14 @@ namespace Roma.Pages.Account
                 return Page();
             }
 
+            if (!await _userManager.HasPasswordAsync(user))
+            {
+                _logger.LogInformation("Login blocked: user '{UserId}' has no local password.", user.Id);
+                ErrorMessage = "Bu hesap Google ile oluşturulmuş görünüyor. Google ile giriş yapın veya Şifremi Unuttum ile şifre oluşturun.";
+                HasGoogleLogin = await HasGoogleLoginAsync();
+                return Page();
+            }
+
             var signInResult = await _signInManager.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: true);
             if (signInResult.IsLockedOut)
             {
@@ -142,12 +150,15 @@ namespace Roma.Pages.Account
 
             if (signInResult.RequiresTwoFactor)
             {
-                _logger.LogInformation("Two-factor required for user '{UserId}'.", user.Id);
-                return RedirectToPage("/Account/VerifyAuthenticatorSignIn", new
+                _logger.LogInformation("Two-factor is disabled by policy. Signing in user '{UserId}' without authenticator step.", user.Id);
+                var disable2FaResult = await _userManager.SetTwoFactorEnabledAsync(user, false);
+                if (!disable2FaResult.Succeeded)
                 {
-                    returnUrl = safeReturnUrl,
-                    rememberMe = Input.RememberMe
-                });
+                    _logger.LogWarning("Could not disable TwoFactorEnabled for user '{UserId}'. Proceeding with password-only sign-in.", user.Id);
+                }
+
+                await _signInManager.SignInAsync(user, Input.RememberMe);
+                return LocalRedirect(safeReturnUrl!);
             }
 
             if (signInResult.Succeeded)
