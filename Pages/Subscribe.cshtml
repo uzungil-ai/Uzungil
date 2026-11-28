@@ -28,6 +28,12 @@
                     <form method="post">
                         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
+                        <input asp-for="FormStartedAtUnix" type="hidden" />
+                        <div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+                            <label asp-for="Website">Website</label>
+                            <input asp-for="Website" tabindex="-1" autocomplete="off" />
+                        </div>
+
                         <div class="mb-3">
                             <label asp-for="Email" class="form-label">E-posta</label>
                             <input asp-for="Email" type="email" class="form-control" placeholder="ornek@domain.com" />

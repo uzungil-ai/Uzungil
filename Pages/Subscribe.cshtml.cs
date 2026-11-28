@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Roma.Data;
 using Roma.Models;
@@ -11,14 +12,20 @@ namespace Roma.Pages
 {
     public class SubscribeModel : PageModel
     {
+        private const int MinSubmitSeconds = 3;
+        private const int MaxSubscribeRequestsPerMinute = 5;
+        private static readonly TimeSpan SubscribeRateWindow = TimeSpan.FromMinutes(1);
+
         private readonly ApplicationDbContext _db;
         private readonly IEmailQueue? _emailQueue;
+        private readonly IMemoryCache _cache;
         private readonly ILogger<SubscribeModel> _logger;
 
-        public SubscribeModel(ApplicationDbContext db, IEmailQueue? emailQueue, ILogger<SubscribeModel> logger)
+        public SubscribeModel(ApplicationDbContext db, IEmailQueue? emailQueue, IMemoryCache cache, ILogger<SubscribeModel> logger)
         {
             _db = db;
             _emailQueue = emailQueue;
+            _cache = cache;
             _logger = logger;
         }
 
@@ -28,14 +35,45 @@ namespace Roma.Pages
         [BindProperty]
         public bool Consent { get; set; }
 
+        [BindProperty]
+        public string? Website { get; set; }
+
+        [BindProperty]
+        public long FormStartedAtUnix { get; set; }
+
         public void OnGet(string? email = null)
         {
             Email = NormalizeEmail(email);
+            FormStartedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
             var isAjax = HttpContext.Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+
+            if (!IsHumanLikeSubmission())
+            {
+                _logger.LogWarning("Subscribe spam guard blocked request. Ip={Ip}", GetClientIp());
+                if (isAjax)
+                {
+                    return BadRequest(new { success = false, message = "İstek doğrulanamadı." });
+                }
+
+                ModelState.AddModelError("", "İstek doğrulanamadı.");
+                return Page();
+            }
+
+            if (!TryConsumeRateLimit("subscribe"))
+            {
+                if (isAjax)
+                {
+                    return StatusCode(429, new { success = false, message = "Çok sık deneme yaptınız. Lütfen 1 dakika sonra tekrar deneyin." });
+                }
+
+                ModelState.AddModelError("", "Çok sık deneme yaptınız. Lütfen 1 dakika sonra tekrar deneyin.");
+                return Page();
+            }
+
             var normalizedEmail = NormalizeEmail(Email);
             var mailboxUrl = BuildMailboxUrl(normalizedEmail);
 
@@ -154,6 +192,18 @@ namespace Roma.Pages
         public async Task<IActionResult> OnPostUnsubscribeAsync()
         {
             var isAjax = HttpContext.Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+
+            if (!TryConsumeRateLimit("unsubscribe"))
+            {
+                if (isAjax)
+                {
+                    return StatusCode(429, new { success = false, message = "Çok sık deneme yaptınız. Lütfen 1 dakika sonra tekrar deneyin." });
+                }
+
+                ModelState.AddModelError("", "Çok sık deneme yaptınız. Lütfen 1 dakika sonra tekrar deneyin.");
+                return Page();
+            }
+
             var normalizedEmail = NormalizeEmail(Email);
 
             if (string.IsNullOrWhiteSpace(normalizedEmail) || !IsValidEmail(normalizedEmail))
@@ -187,6 +237,48 @@ namespace Roma.Pages
         private static string NormalizeEmail(string? email)
         {
             return (email ?? string.Empty).Trim();
+        }
+
+        private bool IsHumanLikeSubmission()
+        {
+            if (!string.IsNullOrWhiteSpace(Website))
+            {
+                return false;
+            }
+
+            if (FormStartedAtUnix <= 0)
+            {
+                return false;
+            }
+
+            var nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var elapsed = nowUnix - FormStartedAtUnix;
+            return elapsed >= MinSubmitSeconds;
+        }
+
+        private bool TryConsumeRateLimit(string action)
+        {
+            var ip = GetClientIp();
+            var key = $"subscribe-rate:{action}:{ip}";
+            var current = _cache.Get<int?>(key) ?? 0;
+            if (current >= MaxSubscribeRequestsPerMinute)
+            {
+                return false;
+            }
+
+            _cache.Set(key, current + 1, SubscribeRateWindow);
+            return true;
+        }
+
+        private string GetClientIp()
+        {
+            var forwarded = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(forwarded))
+            {
+                return forwarded.Split(',')[0].Trim();
+            }
+
+            return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         }
 
         private static bool IsValidEmail(string email)

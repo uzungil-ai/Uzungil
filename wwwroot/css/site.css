@@ -2012,7 +2012,7 @@ form input[type="button"] {
   border: 1px solid #f5e37a;
   border-radius: var(--radius-md);
   padding: var(--space-3);
-  height: 357px;
+  height: 250px;
   overflow: auto;
   background: #fff9c4;
   display: flex;
@@ -2087,7 +2087,7 @@ form input[type="button"] {
   }
 
   .chat-messages {
-    height: min(54vh, 306px);
+    height: min(38vh, 214px);
   }
 
   .chat-message {

@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.ResponseCompression;
 using System.IO.Compression;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Logging;
 using System.Xml.Linq;
 
@@ -129,7 +131,19 @@ builder.Services.Configure<IdentityOptions>(options =>
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 });
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(
+        Path.Combine(builder.Environment.ContentRootPath, "App_Data", "DataProtectionKeys")))
+    .SetApplicationName("Roma");
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages(options =>
 {
@@ -163,6 +177,8 @@ else
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+app.UseForwardedHeaders();
 
 app.UseHttpsRedirection();
 
@@ -209,6 +225,43 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseAuthentication();
+
+// Yalnızca web sunucusunda (development dışı) 2FA etkin olmayan kullanıcıları
+// Authenticator kurulumuna yönlendir.
+if (!app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.User?.Identity?.IsAuthenticated == true)
+        {
+            var path = context.Request.Path;
+            var is2FaSetupPath = path.StartsWithSegments("/Account/EnableAuthenticator", StringComparison.OrdinalIgnoreCase);
+            var isAccountUtilityPath = path.StartsWithSegments("/Account/Logout", StringComparison.OrdinalIgnoreCase)
+                                       || path.StartsWithSegments("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase);
+
+            if (!is2FaSetupPath && !isAccountUtilityPath)
+            {
+                var userManager = context.RequestServices.GetRequiredService<UserManager<User>>();
+                var currentUser = await userManager.GetUserAsync(context.User);
+
+                if (currentUser != null)
+                {
+                    var twoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(currentUser);
+                    if (!twoFactorEnabled)
+                    {
+                        var returnUrl = $"{context.Request.Path}{context.Request.QueryString}";
+                        var redirectUrl = $"/Account/EnableAuthenticator?returnUrl={Uri.EscapeDataString(returnUrl)}";
+                        context.Response.Redirect(redirectUrl);
+                        return;
+                    }
+                }
+            }
+        }
+
+        await next();
+    });
+}
+
 app.UseAuthorization();
 
 // Session middleware (after app is built and before endpoints)

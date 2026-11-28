@@ -497,17 +497,17 @@ namespace Roma.Controllers
 
             foreach (var item in destination.Hotels ?? new List<Hotel>())
             {
-                AddAttractionIfMissing(item.Name, "Otel, Pansiyon, Misafirhane", item.Address);
+                AddAttractionIfMissing(item.Name, "Oteller", item.Address);
             }
 
             foreach (var item in destination.Meals ?? new List<Meal>())
             {
-                AddAttractionIfMissing(item.Name, "Restoran, Cafe", item.Address);
+                AddAttractionIfMissing(item.Name, "Yemekler", item.Address);
             }
 
             foreach (var item in destination.Flavors ?? new List<Flavor>())
             {
-                AddAttractionIfMissing(item.Name, "Yöresel Yemekler");
+                AddAttractionIfMissing(item.Name, "Yöresel Lezzetler");
             }
 
             foreach (var item in destination.Parkings ?? new List<Parking>())

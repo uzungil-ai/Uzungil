@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Roma.Models;
 using System.Linq;
+using System.Text;
 
 namespace Roma.Pages.Account
 {
@@ -48,12 +49,19 @@ namespace Roma.Pages.Account
                 return Page();
             }
 
-            var signInResult = await _signInManager.TwoFactorAuthenticatorSignInAsync(normalizedCode, RememberMe, rememberClient: false);
-            if (!signInResult.Succeeded)
+            var isTokenValid = await _userManager.VerifyTwoFactorTokenAsync(
+                user,
+                TokenOptions.DefaultAuthenticatorProvider,
+                normalizedCode);
+
+            if (!isTokenValid)
             {
                 ErrorMessage = "Kod doğrulanamadı. Kodu yenileyip tekrar deneyin ve cihaz saatinin otomatik ayarlı olduğundan emin olun.";
                 return Page();
             }
+
+            await _signInManager.SignInAsync(user, isPersistent: RememberMe);
+            await _userManager.ResetAccessFailedCountAsync(user);
 
             if (await _userManager.IsInRoleAsync(user, "Admin"))
             {
@@ -70,7 +78,22 @@ namespace Roma.Pages.Account
                 return string.Empty;
             }
 
-            return new string(code.Where(char.IsDigit).ToArray());
+            var sb = new StringBuilder(8);
+            foreach (var ch in code)
+            {
+                if (!char.IsDigit(ch))
+                {
+                    continue;
+                }
+
+                var numeric = (int)char.GetNumericValue(ch);
+                if (numeric >= 0 && numeric <= 9)
+                {
+                    sb.Append((char)('0' + numeric));
+                }
+            }
+
+            return sb.ToString();
         }
     }
 }

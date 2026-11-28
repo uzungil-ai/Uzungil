@@ -41,6 +41,9 @@
         var sendBtn = document.getElementById('sendBtn');
         var messagesEl = document.getElementById('messages');
         var quickPromptButtons = document.querySelectorAll('[data-prompt]');
+        var baseMessagesHeight = messagesEl ? messagesEl.clientHeight : 250;
+
+        adjustViewportForExistingLongAnswer();
 
         sendBtn.addEventListener('click', function () {
             sendMessage(input.value);
@@ -93,7 +96,40 @@
             m.className = 'chat-message ' + (who === 'user' ? 'chat-message-user' : 'chat-message-bot');
             m.textContent = text;
             messagesEl.appendChild(m);
+
+            if (who === 'bot' && shouldExpandForLongText(text)) {
+                expandMessagesViewport();
+            }
+
             messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        function shouldExpandForLongText(text) {
+            var value = (text || '').trim();
+            if (!value) return false;
+
+            var lineCount = (value.match(/\n/g) || []).length + 1;
+            return value.length >= 350 || lineCount >= 7;
+        }
+
+        function expandMessagesViewport() {
+            requestAnimationFrame(function () {
+                var requiredHeight = Math.max(baseMessagesHeight, messagesEl.scrollHeight + 12);
+                messagesEl.style.height = requiredHeight + 'px';
+                messagesEl.style.overflowY = 'visible';
+            });
+        }
+
+        function adjustViewportForExistingLongAnswer() {
+            if (!messagesEl) return;
+
+            var botMessages = messagesEl.querySelectorAll('.chat-message-bot');
+            if (!botMessages.length) return;
+
+            var lastBot = botMessages[botMessages.length - 1];
+            if (lastBot && shouldExpandForLongText(lastBot.textContent || '')) {
+                expandMessagesViewport();
+            }
         }
     </script>
 }

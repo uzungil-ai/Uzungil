@@ -11,6 +11,41 @@ namespace Roma.Controllers
     public class AttractionsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private static readonly string[] ManualCategoryOptions =
+        {
+            "Anıtlar",
+            "Camiler",
+            "Destinasyon",
+            "Doğa",
+            "Hanlar",
+            "Havralar",
+            "Kervansaraylar",
+            "Kiliseler",
+            "Külliyeler",
+            "Mozoleler",
+            "Müzeler",
+            "Parklar",
+            "Piknik Alanları",
+            "Saraylar",
+            "Sinegoglar",
+            "Tapınaklar",
+            "Yemekler",
+            "Yöresel Lezzetler",
+            "Fast Food",
+            "Oteller",
+            "Misafirhaneler",
+            "Darulşifahaneler",
+            "Otoparklar",
+            "Üniversiteler",
+            "Tiyatrolar",
+            "Operalar",
+            "Kayak Tesisleri",
+            "Kaleler",
+            "Manastırlar",
+            "Kiralık Evler",
+            "Tatlılar",
+            "Diğer"
+        };
 
         public AttractionsController(ApplicationDbContext context)
         {
@@ -46,6 +81,7 @@ namespace Roma.Controllers
         public async Task<IActionResult> Create(int? destinationId)
         {
             await LoadDestinationSelectListAsync(destinationId);
+            LoadCategorySelectList(null);
             ViewBag.ReturnToDestination = destinationId.HasValue;
             return View();
         }
@@ -61,6 +97,15 @@ namespace Roma.Controllers
             if (attraction.AverageRating < 1 || attraction.AverageRating > 5)
             {
                 ModelState.AddModelError(nameof(Attraction.AverageRating), "Puan 1 ile 5 arasında olmalıdır.");
+            }
+
+            if (!TryNormalizeAllowedCategory(attraction.Category, out var normalizedCategory))
+            {
+                ModelState.AddModelError(nameof(Attraction.Category), "Sadece listede tanımlı kategoriler seçilebilir.");
+            }
+            else
+            {
+                attraction.Category = normalizedCategory;
             }
 
             if (ModelState.IsValid)
@@ -79,6 +124,7 @@ namespace Roma.Controllers
 
             TempData["ErrorMessage"] = "Kayıt yapılamadı. Lütfen zorunlu alanları kontrol edin.";
             await LoadDestinationSelectListAsync(attraction.DestinationId);
+            LoadCategorySelectList(attraction.Category);
             ViewBag.ReturnToDestination = returnToDestination;
             return View(attraction);
         }
@@ -95,6 +141,7 @@ namespace Roma.Controllers
             if (attraction == null) return NotFound();
 
             await LoadDestinationSelectListAsync(attraction.DestinationId);
+            LoadCategorySelectList(attraction.Category);
             return View(attraction);
         }
 
@@ -113,6 +160,15 @@ namespace Roma.Controllers
                 ModelState.AddModelError(nameof(Attraction.AverageRating), "Puan 1 ile 5 arasında olmalıdır.");
             }
 
+            if (!TryNormalizeAllowedCategory(attraction.Category, out var normalizedCategory))
+            {
+                ModelState.AddModelError(nameof(Attraction.Category), "Sadece listede tanımlı kategoriler seçilebilir.");
+            }
+            else
+            {
+                attraction.Category = normalizedCategory;
+            }
+
             if (ModelState.IsValid)
             {
                 try
@@ -129,6 +185,7 @@ namespace Roma.Controllers
             }
 
             await LoadDestinationSelectListAsync(attraction.DestinationId);
+            LoadCategorySelectList(attraction.Category);
             return View(attraction);
         }
 
@@ -181,6 +238,40 @@ namespace Roma.Controllers
                     .ToListAsync();
 
             ViewData["DestinationId"] = new SelectList(destinationItems, "Value", "Text", selectedDestinationId?.ToString());
+        }
+
+        private void LoadCategorySelectList(string? selectedCategory)
+        {
+            var categories = ManualCategoryOptions
+                .OrderBy(c => c, StringComparer.CurrentCulture)
+                .ToList();
+
+            var selected = TryNormalizeAllowedCategory(selectedCategory, out var normalizedSelected)
+                ? normalizedSelected
+                : null;
+
+            ViewData["CategoryOptions"] = new SelectList(categories, selected);
+        }
+
+        private static bool TryNormalizeAllowedCategory(string? category, out string normalizedCategory)
+        {
+            normalizedCategory = string.Empty;
+            if (string.IsNullOrWhiteSpace(category))
+            {
+                return false;
+            }
+
+            var trimmed = category.Trim();
+            var matched = ManualCategoryOptions.FirstOrDefault(c =>
+                string.Equals(c, trimmed, StringComparison.OrdinalIgnoreCase));
+
+            if (string.IsNullOrWhiteSpace(matched))
+            {
+                return false;
+            }
+
+            normalizedCategory = matched;
+            return true;
         }
     }
 }

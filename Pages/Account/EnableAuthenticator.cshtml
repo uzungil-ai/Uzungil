@@ -18,7 +18,10 @@
     </div>
 </div>
 
-<p>Manuel anahtar (sadece uygulamaya eklemek için): <strong>@Model.SharedKey</strong></p>
+@if (Model.ShowManualKey)
+{
+    <p>Manuel anahtar (sadece uygulamaya eklemek için): <strong>@Model.SharedKey</strong></p>
+}
 
 <form method="post">
     @Html.AntiForgeryToken()

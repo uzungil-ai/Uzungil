@@ -26,6 +26,7 @@ namespace Roma.Pages.Account
         public string? ErrorMessage { get; set; }
         public string? SuccessMessage { get; set; }
         public IReadOnlyList<string> RecoveryCodes { get; set; } = Array.Empty<string>();
+        public bool ShowManualKey { get; set; } = true;
 
         [BindProperty]
         public InputModel Input { get; set; } = new();
@@ -42,6 +43,7 @@ namespace Roma.Pages.Account
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Challenge();
 
+            ShowManualKey = !await _userManager.GetTwoFactorEnabledAsync(user);
             await LoadSharedKeyAndQrCodeUriAsync(user);
             return Page();
         }
@@ -92,6 +94,7 @@ namespace Roma.Pages.Account
             RecoveryCodes = (await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10))?.ToArray()
                 ?? Array.Empty<string>();
             SuccessMessage = "Authenticator başarıyla etkinleştirildi. Aşağıdaki recovery code'ları güvenli bir yerde saklayın.";
+            ShowManualKey = false;
 
             await LoadSharedKeyAndQrCodeUriAsync(user);
             return Page();
@@ -161,7 +164,22 @@ namespace Roma.Pages.Account
                 return string.Empty;
             }
 
-            return new string(code.Where(char.IsDigit).ToArray());
+            var sb = new StringBuilder(8);
+            foreach (var ch in code)
+            {
+                if (!char.IsDigit(ch))
+                {
+                    continue;
+                }
+
+                var numeric = (int)char.GetNumericValue(ch);
+                if (numeric >= 0 && numeric <= 9)
+                {
+                    sb.Append((char)('0' + numeric));
+                }
+            }
+
+            return sb.ToString();
         }
     }
 }

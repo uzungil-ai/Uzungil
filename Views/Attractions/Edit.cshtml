@@ -21,13 +21,9 @@
     </div>
     <div class="mb-3">
         <label asp-for="Category" class="control-label">Kategori</label>
-        <input asp-for="Category" class="form-control" />
-        <div class="mt-2">
-            <label for="categoryPresetSelect" class="form-label">Hazır Kategori Seç</label>
-            <select id="categoryPresetSelect" class="form-select">
-                <option value="">Seçiniz</option>
-            </select>
-        </div>
+        <select asp-for="Category" class="form-select" asp-items="ViewBag.CategoryOptions">
+            <option value="">Kategori seçiniz</option>
+        </select>
         <span asp-validation-for="Category" class="text-danger"></span>
     </div>
     <div class="mb-3">
@@ -62,60 +58,4 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        (function () {
-            const categoryInput = document.getElementById('Category');
-            const categoryPresetSelect = document.getElementById('categoryPresetSelect');
-            if (!categoryInput || !categoryPresetSelect) return;
-
-            const categories = [
-                'Anıtlar',
-                'Dini Yapılar',
-                'Doğa',
-                'Müzeler',
-                'Parklar',
-                'Saraylar',
-                'Oteller',
-                'Yöresel Lezzetler',
-                'Kaleler'
-            ];
-
-            const tr = 'tr-TR';
-
-            function renderCategoryOptions() {
-                const currentSelected = categoryPresetSelect.value;
-                categoryPresetSelect.innerHTML = '';
-
-                const placeholder = document.createElement('option');
-                placeholder.value = '';
-                placeholder.textContent = 'Seçiniz';
-                categoryPresetSelect.appendChild(placeholder);
-
-                const sorted = [...categories].sort(function (a, b) {
-                    return a.localeCompare(b, tr);
-                });
-
-                sorted.forEach(function (item) {
-                    const option = document.createElement('option');
-                    option.value = item;
-                    option.textContent = item;
-                    categoryPresetSelect.appendChild(option);
-                });
-
-                const inputValue = (categoryInput.value || '').trim();
-                const selectedValue = currentSelected || inputValue;
-                if (selectedValue && categories.includes(selectedValue)) {
-                    categoryPresetSelect.value = selectedValue;
-                }
-            }
-
-            renderCategoryOptions();
-
-            categoryPresetSelect.addEventListener('change', function () {
-                if (!categoryPresetSelect.value) return;
-                categoryInput.value = categoryPresetSelect.value;
-                renderCategoryOptions();
-            });
-        })();
-    </script>
 }

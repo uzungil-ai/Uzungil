@@ -6,6 +6,12 @@
         <h2 class="mb-4">Giriş</h2>
 
         <form method="post" asp-route-returnUrl="@Model.ReturnUrl" class="border rounded p-4 bg-light">
+            <input asp-for="FormStartedAtUnix" type="hidden" />
+            <div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+                <label asp-for="Website">Website</label>
+                <input asp-for="Website" tabindex="-1" autocomplete="off" />
+            </div>
+
             <div class="mb-3">
                 <label asp-for="Input.Email" class="form-label">Kullanıcı adı (E-posta)</label>
                 <input asp-for="Input.Email" class="form-control" autocomplete="username" />
@@ -22,6 +28,18 @@
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Giriş yap</button>
+
+            @if (Model.HasGoogleLogin)
+            {
+                <div class="text-center text-muted my-3">veya</div>
+                <button type="submit"
+                        class="btn btn-outline-danger w-100"
+                        asp-page-handler="Google"
+                        asp-route-returnUrl="@Model.ReturnUrl"
+                        formnovalidate>
+                    Google ile giriş yap
+                </button>
+            }
 
             @if (Model.ErrorMessage != null)
             {

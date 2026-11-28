@@ -9,7 +9,7 @@ namespace Roma.Pages.Chat
 {
     public class IndexModel : PageModel
     {
-        private readonly IChatService _chat;
+        private readonly IOpenAiQaService _openAiQaService;
         private readonly ApplicationDbContext _db;
         private readonly decimal _monthlyBudgetUsd;
         private readonly decimal _estimatedCostPerRequestUsd;
@@ -19,9 +19,9 @@ namespace Roma.Pages.Chat
 
         public List<ChatHistoryMessage> HistoryMessages { get; private set; } = new();
 
-        public IndexModel(IChatService chat, ApplicationDbContext db, IConfiguration configuration)
+        public IndexModel(IOpenAiQaService openAiQaService, ApplicationDbContext db, IConfiguration configuration)
         {
-            _chat = chat;
+            _openAiQaService = openAiQaService;
             _db = db;
             _monthlyBudgetUsd = configuration.GetValue<decimal?>("AiBudget:MonthlyBudgetUsd") ?? 10m;
             _estimatedCostPerRequestUsd = configuration.GetValue<decimal?>("AiBudget:EstimatedCostPerRequestUsd") ?? 0.002m;
@@ -119,7 +119,7 @@ namespace Roma.Pages.Chat
                 HttpContext.Session.Remove("ChatSubscribePromptPending");
             }
 
-            var reply = await _chat.GetReplyAsync(req.Text, HttpContext.Session.Id, cancellationToken);
+            var reply = await _openAiQaService.AskAsync(req.Text, cancellationToken);
             if (!string.IsNullOrEmpty(reply) && reply.Length > _maxOutputChars)
             {
                 reply = reply[.._maxOutputChars] + "...";

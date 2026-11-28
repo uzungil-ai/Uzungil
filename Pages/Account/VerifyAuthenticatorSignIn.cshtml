@@ -1,17 +1,31 @@
 @page
 @model Roma.Pages.Account.VerifyAuthenticatorSignInModel
 
-<h2>Authenticator Kodu ile Giriş</h2>
-<form method="post">
-    <label for="Code">Kod</label>
-    <input id="Code" name="Code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" />
-    <small class="text-muted d-block">Uygulamadaki anlık 6 haneli kodu girin.</small>
-    <input type="hidden" asp-for="RememberMe" />
-    <input type="hidden" asp-for="ReturnUrl" />
-    <button type="submit">Giriş Yap</button>
-</form>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-5">
+        <div class="card shadow-sm border-0 mt-4">
+            <div class="card-header bg-primary text-white">
+                <h2 class="h5 mb-0">Authenticator Kodu ile Giriş</h2>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="Code" class="form-label">Kod</label>
+                        <input id="Code" name="Code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="8" />
+                        <small class="text-muted d-block mt-1">Uygulamadaki anlık 6 haneli kodu girin.</small>
+                    </div>
 
-@if (Model.ErrorMessage != null)
-{
-    <div class="text-danger">@Model.ErrorMessage</div>
-}
+                    <input type="hidden" asp-for="RememberMe" />
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+                </form>
+
+                @if (Model.ErrorMessage != null)
+                {
+                    <div class="text-danger mt-3">@Model.ErrorMessage</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
