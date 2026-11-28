@@ -8,3 +8,4 @@ wwwroot/uploads/
 publish/
 Properties/Secret.json
 sixlabors.lic
+App_Data/DataProtectionKeys/

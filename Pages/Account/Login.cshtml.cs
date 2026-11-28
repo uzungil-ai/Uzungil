@@ -17,6 +17,7 @@ namespace Roma.Pages.Account
         private readonly UserManager<User> _userManager;
         private readonly SignInManager<User> _signInManager;
         private readonly IMemoryCache _cache;
+        private readonly IConfiguration _configuration;
         private readonly ILogger<LoginModel> _logger;
         private readonly bool _requireConfirmedAccount;
 
@@ -24,12 +25,14 @@ namespace Roma.Pages.Account
             UserManager<User> userManager,
             SignInManager<User> signInManager,
             IMemoryCache cache,
+            IConfiguration configuration,
             IOptions<IdentityOptions> identityOptions,
             ILogger<LoginModel> logger)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _cache = cache;
+            _configuration = configuration;
             _logger = logger;
             _requireConfirmedAccount = identityOptions.Value.SignIn.RequireConfirmedAccount;
         }
@@ -61,6 +64,18 @@ namespace Roma.Pages.Account
             ReturnUrl = returnUrl;
             FormStartedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             HasGoogleLogin = await HasGoogleLoginAsync();
+
+            if (!HasGoogleLogin)
+            {
+                var googleClientId = Environment.GetEnvironmentVariable("Authentication__Google__ClientId")
+                    ?? _configuration["Authentication:Google:ClientId"];
+                var hasGoogleConfig = !string.IsNullOrWhiteSpace(googleClientId);
+
+                if (hasGoogleConfig)
+                {
+                    _logger.LogInformation("Google login provider listesinde bulunamadı. GoogleConfigVar={HasGoogleConfig}", hasGoogleConfig);
+                }
+            }
         }
 
         public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
